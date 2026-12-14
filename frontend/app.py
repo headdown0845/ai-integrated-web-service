@@ -12,6 +12,7 @@ from ui_theme import inject_custom_css, render_sidebar_status, render_home_dashb
 from sample_data import WEBHOOK_SAMPLES, IMAGE_SOURCES, RAG_SAMPLES, get_sample_image
 from titanic_simulator import render_titanic_simulator
 from yolo_analytics import render_yolo_analytics
+from cnn_analytics import render_cnn_analytics
 
 load_dotenv()
 
@@ -404,19 +405,36 @@ elif menu.startswith("3."):
             )
         elapsed = round(time.perf_counter() - t0, 2)
         if res.status_code == 200:
-            data = res.json()
-            col_left, col_right = st.columns([1.6, 1])
-            with col_left:
-                render_hover_object_hud(
-                    fbytes, fmime, data["width"], data["height"], data["regions"], mode="cnn"
-                )
-            with col_right:
-                st.success(f"자동 식별된 객체: **총 {data['detected_count']}개** ({data['animal_type']}) · ⏱️ {elapsed}초")
-                st.metric("전체 이미지 대표 클래스", data["predicted_class"], f"신뢰도 {data['confidence']}%")
-                st.write("**전체 이미지 Top-3 확률**")
-                st.dataframe(pd.DataFrame(data["top3"]), use_container_width=True)
+            st.session_state["cnn_state"] = {
+                "fname": fname,
+                "fbytes": fbytes,
+                "fmime": fmime,
+                "data": res.json(),
+                "elapsed": elapsed,
+            }
         else:
             st.error(f"오류 발생: {res.text}")
+
+    if "cnn_state" in st.session_state:
+        cs = st.session_state["cnn_state"]
+        data = cs["data"]
+        col_left, col_right = st.columns([1.6, 1])
+        with col_left:
+            render_hover_object_hud(
+                cs["fbytes"], cs["fmime"], data["width"], data["height"], data["regions"], mode="cnn"
+            )
+        with col_right:
+            st.success(f"자동 식별된 객체: **총 {data['detected_count']}개** ({data['animal_type']}) · ⏱️ {cs['elapsed']}초")
+            st.metric("전체 이미지 대표 클래스", data["predicted_class"], f"신뢰도 {data['confidence']}%")
+            st.write("**전체 이미지 Top-3 확률**")
+            st.dataframe(pd.DataFrame(data["top3"]), use_container_width=True)
+
+        render_cnn_analytics(
+            cs["fbytes"],
+            data,
+            BACKEND_URL,
+            result_key=f"{cs['fname']}_{cs['elapsed']}",
+        )
 
 elif menu.startswith("4."):
     st.header("🎯 4. YOLOv8n 다중 객체 탐지 (Interactive HUD)")
