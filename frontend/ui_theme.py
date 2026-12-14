@@ -4,85 +4,217 @@ import streamlit as st
 
 
 def inject_custom_css():
-    st.markdown(
+    theme_mode = st.session_state.get("ui_theme", "🌙 다크")
+    is_dark = theme_mode == "🌙 다크"
+
+    if is_dark:
+        palette = {
+            "app_bg": "#0B1120",
+            "header_bg": "rgba(11, 17, 32, 0.88)",
+            "sidebar_bg": "#111827",
+            "sidebar_border": "rgba(148, 163, 184, 0.16)",
+            "text_primary": "#F8FAFC",
+            "text_secondary": "#94A3B8",
+            "text_muted": "#64748B",
+            "accent": "#38BDF8",
+            "hero_bg": "linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #0C4A6E 100%)",
+            "hero_border": "rgba(56, 189, 248, 0.28)",
+            "hero_shadow": "0 10px 30px rgba(0, 0, 0, 0.35)",
+            "badge_bg": "rgba(56, 189, 248, 0.15)",
+            "badge_border": "rgba(56, 189, 248, 0.4)",
+            "card_bg": "#111827",
+            "module_bg": "linear-gradient(180deg, #111827 0%, #0F172A 100%)",
+            "card_border": "rgba(148, 163, 184, 0.18)",
+            "card_shadow": "0 4px 16px rgba(0, 0, 0, 0.25)",
+            "tag_bg": "rgba(148, 163, 184, 0.14)",
+            "tag_text": "#CBD5E1",
+            "tag_border": "transparent",
+            "input_bg": "#1E293B",
+            "input_border": "#334155",
+        }
+    else:
+        palette = {
+            "app_bg": "#F8FAFC",
+            "header_bg": "rgba(248, 250, 252, 0.9)",
+            "sidebar_bg": "#FFFFFF",
+            "sidebar_border": "#E2E8F0",
+            "text_primary": "#0F172A",
+            "text_secondary": "#475569",
+            "text_muted": "#64748B",
+            "accent": "#0284C7",
+            "hero_bg": "linear-gradient(135deg, #EFF6FF 0%, #E0F2FE 55%, #DBEAFE 100%)",
+            "hero_border": "rgba(2, 132, 199, 0.28)",
+            "hero_shadow": "0 10px 25px rgba(15, 23, 42, 0.06)",
+            "badge_bg": "rgba(2, 132, 199, 0.12)",
+            "badge_border": "rgba(2, 132, 199, 0.35)",
+            "card_bg": "#FFFFFF",
+            "module_bg": "linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)",
+            "card_border": "#E2E8F0",
+            "card_shadow": "0 4px 14px rgba(15, 23, 42, 0.05)",
+            "tag_bg": "#F1F5F9",
+            "tag_text": "#334155",
+            "tag_border": "#E2E8F0",
+            "input_bg": "#FFFFFF",
+            "input_border": "#CBD5E1",
+        }
+
+    dark_widget_css = ""
+    if is_dark:
+        dark_widget_css = f"""
+        .stApp, [data-testid="stAppViewContainer"] {{
+            background-color: {palette['app_bg']} !important;
+            color: {palette['text_primary']} !important;
+        }}
+        [data-testid="stHeader"] {{
+            background-color: {palette['header_bg']} !important;
+        }}
+        [data-testid="stSidebar"], [data-testid="stSidebar"] > div:first-child {{
+            background-color: {palette['sidebar_bg']} !important;
+            border-right: 1px solid {palette['sidebar_border']} !important;
+        }}
+        .stMarkdown, .stText, h1, h2, h3, h4, h5, h6, p, label,
+        [data-testid="stSidebar"] span, [data-testid="stSidebar"] label, [data-testid="stSidebar"] p,
+        [data-testid="stMetricLabel"], [data-testid="stMetricValue"] {{
+            color: {palette['text_primary']} !important;
+        }}
+        .stCaption, [data-testid="stCaptionContainer"] p {{
+            color: {palette['text_secondary']} !important;
+        }}
+        input, textarea, [data-baseweb="select"] > div, [data-baseweb="base-input"] {{
+            background-color: {palette['input_bg']} !important;
+            color: {palette['text_primary']} !important;
+            border-color: {palette['input_border']} !important;
+        }}
+        [data-testid="stFileUploaderDropzone"] {{
+            background-color: {palette['input_bg']} !important;
+            border-color: {palette['input_border']} !important;
+            color: {palette['text_primary']} !important;
+        }}
+        [data-testid="stExpander"] {{
+            background-color: {palette['card_bg']} !important;
+            border-color: {palette['input_border']} !important;
+        }}
+        .stButton > button[kind="secondary"] {{
+            background-color: {palette['input_bg']} !important;
+            color: {palette['text_primary']} !important;
+            border: 1px solid {palette['input_border']} !important;
+        }}
+        .stButton > button[kind="secondary"]:hover {{
+            border-color: {palette['accent']} !important;
+            color: {palette['accent']} !important;
+        }}
         """
+    else:
+        dark_widget_css = f"""
+        .stApp, [data-testid="stAppViewContainer"] {{
+            background-color: {palette['app_bg']} !important;
+            color: {palette['text_primary']} !important;
+        }}
+        [data-testid="stHeader"] {{
+            background-color: {palette['header_bg']} !important;
+        }}
+        [data-testid="stSidebar"], [data-testid="stSidebar"] > div:first-child {{
+            background-color: {palette['sidebar_bg']} !important;
+            border-right: 1px solid {palette['sidebar_border']} !important;
+        }}
+        """
+
+    st.markdown(
+        f"""
         <style>
+        {dark_widget_css}
+
         /* 전체 상단 여백 및 폰트 정돈 */
-        .block-container {
+        .block-container {{
             padding-top: 2rem;
             padding-bottom: 3rem;
             max-width: 1200px;
-        }
+        }}
+
+        /* 사이드바 브랜드 헤더 */
+        .sidebar-brand-title {{
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: {palette['text_primary']};
+        }}
+        .sidebar-brand-sub {{
+            font-size: 0.8rem;
+            color: {palette['text_secondary']};
+        }}
 
         /* 히어로 배너 */
-        .hero-banner {
-            background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #0C4A6E 100%);
-            border: 1px solid rgba(56, 189, 248, 0.28);
+        .hero-banner {{
+            background: {palette['hero_bg']};
+            border: 1px solid {palette['hero_border']};
             border-radius: 16px;
             padding: 2rem 2.2rem;
             margin-bottom: 1.5rem;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-        }
-        .hero-badge {
+            box-shadow: {palette['hero_shadow']};
+        }}
+        .hero-badge {{
             display: inline-block;
-            background: rgba(56, 189, 248, 0.15);
-            color: #38BDF8;
-            border: 1px solid rgba(56, 189, 248, 0.4);
+            background: {palette['badge_bg']};
+            color: {palette['accent']};
+            border: 1px solid {palette['badge_border']};
             padding: 0.25rem 0.75rem;
             border-radius: 999px;
             font-size: 0.8rem;
             font-weight: 600;
             margin-bottom: 0.75rem;
             letter-spacing: 0.03em;
-        }
-        .hero-title {
+        }}
+        .hero-title {{
             font-size: 2rem;
             font-weight: 800;
-            color: #F8FAFC;
+            color: {palette['text_primary']};
             margin: 0 0 0.5rem 0;
             line-height: 1.25;
-        }
-        .hero-subtitle {
+        }}
+        .hero-subtitle {{
             font-size: 1rem;
-            color: #94A3B8;
+            color: {palette['text_secondary']};
             margin: 0;
             line-height: 1.6;
-        }
+        }}
 
         /* KPI 상태 카드 */
-        .kpi-card {
-            background: #111827;
-            border: 1px solid rgba(148, 163, 184, 0.18);
+        .kpi-card {{
+            background: {palette['card_bg']};
+            border: 1px solid {palette['card_border']};
+            box-shadow: {palette['card_shadow']};
             border-radius: 14px;
             padding: 1.2rem 1.3rem;
             height: 100%;
             transition: transform 0.2s ease, border-color 0.2s ease;
-        }
-        .kpi-card:hover {
+        }}
+        .kpi-card:hover {{
             transform: translateY(-2px);
-            border-color: rgba(56, 189, 248, 0.45);
-        }
-        .kpi-label {
+            border-color: {palette['accent']};
+        }}
+        .kpi-label {{
             font-size: 0.82rem;
-            color: #94A3B8;
+            color: {palette['text_secondary']};
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.04em;
             margin-bottom: 0.4rem;
-        }
-        .kpi-value {
+        }}
+        .kpi-value {{
             font-size: 1.45rem;
             font-weight: 700;
-            color: #F8FAFC;
+            color: {palette['text_primary']};
             margin-bottom: 0.25rem;
-        }
-        .kpi-sub {
+        }}
+        .kpi-accent {{
+            color: {palette['accent']};
+        }}
+        .kpi-sub {{
             font-size: 0.8rem;
-            color: #64748B;
-        }
+            color: {palette['text_muted']};
+        }}
 
-        /* 실시간 상태 점 애니메이션 */
-        .status-dot-online {
+        /* 실시간 상태 점 */
+        .status-dot-online {{
             display: inline-block;
             width: 10px;
             height: 10px;
@@ -90,8 +222,8 @@ def inject_custom_css():
             border-radius: 50%;
             margin-right: 6px;
             box-shadow: 0 0 8px #10B981;
-        }
-        .status-dot-offline {
+        }}
+        .status-dot-offline {{
             display: inline-block;
             width: 10px;
             height: 10px;
@@ -99,65 +231,67 @@ def inject_custom_css():
             border-radius: 50%;
             margin-right: 6px;
             box-shadow: 0 0 8px #EF4444;
-        }
+        }}
 
         /* 모듈 소개 카드 */
-        .module-card {
-            background: linear-gradient(180deg, #111827 0%, #0F172A 100%);
-            border: 1px solid rgba(148, 163, 184, 0.16);
+        .module-card {{
+            background: {palette['module_bg']};
+            border: 1px solid {palette['card_border']};
+            box-shadow: {palette['card_shadow']};
             border-radius: 14px;
             padding: 1.35rem;
             margin-bottom: 1rem;
             min-height: 185px;
             transition: all 0.2s ease;
-        }
-        .module-card:hover {
-            border-color: #38BDF8;
-            box-shadow: 0 8px 24px rgba(56, 189, 248, 0.12);
-        }
-        .module-header {
+        }}
+        .module-card:hover {{
+            border-color: {palette['accent']};
+            box-shadow: 0 8px 24px rgba(56, 189, 248, 0.14);
+        }}
+        .module-header {{
             display: flex;
             justify-content: space-between;
             align-items: center;
             margin-bottom: 0.6rem;
-        }
-        .module-num {
+        }}
+        .module-num {{
             font-size: 0.78rem;
             font-weight: 700;
-            color: #38BDF8;
-            background: rgba(56, 189, 248, 0.12);
+            color: {palette['accent']};
+            background: {palette['badge_bg']};
             padding: 0.2rem 0.6rem;
             border-radius: 6px;
-        }
-        .module-title {
+        }}
+        .module-title {{
             font-size: 1.1rem;
             font-weight: 700;
-            color: #F8FAFC;
+            color: {palette['text_primary']};
             margin: 0.3rem 0 0.5rem 0;
-        }
-        .module-desc {
+        }}
+        .module-desc {{
             font-size: 0.88rem;
-            color: #94A3B8;
+            color: {palette['text_secondary']};
             line-height: 1.55;
             margin-bottom: 0.8rem;
-        }
-        .tech-tag {
+        }}
+        .tech-tag {{
             display: inline-block;
             font-size: 0.75rem;
-            color: #CBD5E1;
-            background: rgba(148, 163, 184, 0.14);
+            color: {palette['tag_text']};
+            background: {palette['tag_bg']};
+            border: 1px solid {palette['tag_border']};
             padding: 0.18rem 0.55rem;
             border-radius: 5px;
             margin-right: 0.35rem;
             margin-bottom: 0.25rem;
-        }
+        }}
 
-        /* 버튼 및 입력 위젯 라운딩 */
-        .stButton > button {
+        /* 버튼 라운딩 */
+        .stButton > button {{
             border-radius: 10px;
             font-weight: 600;
             transition: all 0.2s ease;
-        }
+        }}
         </style>
         """,
         unsafe_allow_html=True,
@@ -186,12 +320,12 @@ def check_backend_health(backend_url: str) -> dict:
 
 
 def render_sidebar_status(backend_url: str):
-    """사이드바 상단에 브랜드 헤더와 실시간 서버 연결 배지를 표시합니다."""
+    """사이드바 상단에 브랜드 헤더, 실시간 서버 연결 배지, 다크/라이트 테마 스위치를 표시합니다."""
     st.sidebar.markdown(
         """
         <div style="padding: 0.4rem 0 0.8rem 0;">
-            <div style="font-size: 1.25rem; font-weight: 800; color: #F8FAFC;">⚡ AI Nexus Studio</div>
-            <div style="font-size: 0.8rem; color: #94A3B8;">Enterprise AI & Data Platform</div>
+            <div class="sidebar-brand-title">⚡ AI Nexus Studio</div>
+            <div class="sidebar-brand-sub">Enterprise AI & Data Platform</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -204,10 +338,10 @@ def render_sidebar_status(backend_url: str):
         st.sidebar.markdown(
             f"""
             <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35);
-                        border-radius: 10px; padding: 0.6rem 0.85rem; margin-bottom: 1rem; font-size: 0.82rem;">
+                        border-radius: 10px; padding: 0.6rem 0.85rem; margin-bottom: 0.8rem; font-size: 0.82rem;">
                 <span class="status-dot-online"></span>
                 <strong style="color: #10B981;">Backend Online</strong>
-                <span style="color: #94A3B8; float: right;">{health['latency_ms']} ms</span>
+                <span style="color: #64748B; float: right;">{health['latency_ms']} ms</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -216,13 +350,21 @@ def render_sidebar_status(backend_url: str):
         st.sidebar.markdown(
             """
             <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.35);
-                        border-radius: 10px; padding: 0.6rem 0.85rem; margin-bottom: 1rem; font-size: 0.82rem;">
+                        border-radius: 10px; padding: 0.6rem 0.85rem; margin-bottom: 0.8rem; font-size: 0.82rem;">
                 <span class="status-dot-offline"></span>
                 <strong style="color: #EF4444;">Backend Offline</strong>
             </div>
             """,
             unsafe_allow_html=True,
         )
+
+    st.sidebar.radio(
+        "🌓 화면 테마 설정",
+        ["🌙 다크", "☀️ 라이트"],
+        horizontal=True,
+        key="ui_theme",
+    )
+    st.sidebar.divider()
 
 
 def render_home_dashboard(backend_url: str):
@@ -274,7 +416,7 @@ def render_home_dashboard(backend_url: str):
             f"""
             <div class="kpi-card">
                 <div class="kpi-label">Response Latency</div>
-                <div class="kpi-value" style="color:#38BDF8;">{latency_str}</div>
+                <div class="kpi-value kpi-accent">{latency_str}</div>
                 <div class="kpi-sub">OpenAPI Health Round-Trip</div>
             </div>
             """,
