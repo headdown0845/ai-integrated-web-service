@@ -1,6 +1,7 @@
 import ast
 import io
 import time
+from typing import Optional
 import pandas as pd
 import requests
 import streamlit as st
@@ -16,6 +17,35 @@ try:
     HAS_PLOTLY = True
 except ImportError:
     HAS_PLOTLY = False
+
+
+def _get_prob(item: dict) -> float:
+    """top3 딕셔너리 키 이름(prob, probability, confidence 등)에 관계없이 확률 값을 추출합니다."""
+    if not isinstance(item, dict):
+        return 0.0
+    for key in ("prob", "probability", "confidence", "score", "percent"):
+        if key in item and item[key] is not None:
+            try:
+                return float(item[key])
+            except (ValueError, TypeError):
+                pass
+    for val in item.values():
+        if isinstance(val, (int, float)):
+            return float(val)
+    return 0.0
+
+
+def _get_label(item: dict) -> str:
+    """top3 딕셔너리 키 이름(class, label, name 등)에 관계없이 클래스명을 추출합니다."""
+    if not isinstance(item, dict):
+        return str(item)
+    for key in ("class", "label", "class_name", "name"):
+        if key in item and item[key] is not None:
+            return str(item[key])
+    for val in item.values():
+        if isinstance(val, str):
+            return val
+    return "-"
 
 
 def _extract_clean_text(raw_content) -> str:
@@ -46,7 +76,7 @@ def _extract_clean_text(raw_content) -> str:
     return text_str.replace("\\n", "\n").strip()
 
 
-def _crop_region_bytes(image_bytes: bytes, bbox: list) -> bytes | None:
+def _crop_region_bytes(image_bytes: bytes, bbox: list) -> Optional[bytes]:
     """원본 이미지에서 탐지된 bbox 영역을 잘라내어 PNG 바이트로 반환합니다."""
     if not HAS_PIL or not bbox or len(bbox) != 4:
         return None
@@ -80,7 +110,7 @@ def render_cnn_analytics(image_bytes: bytes, data: dict, backend_url: str, resul
 
     # 1위-2위 확신도 격차(Confidence Margin) 계산
     if len(top3) >= 2:
-        margin = round(float(top3[0]["prob"]) - float(top3[1]["prob"]), 1)
+        margin = round(_get_prob(top3[0]) - _get_prob(top3[1]), 1)
     else:
         margin = full_conf
 
@@ -134,7 +164,8 @@ def render_cnn_analytics(image_bytes: bytes, data: dict, backend_url: str, resul
     with col_c1:
         st.markdown("**📊 Top-3 후보 클래스 확률 분포**")
         target_options = ["🌐 전체 이미지 (Full Image)"] + [
-            f"🔍 [{r['id']}] {r['predicted_class']} (크롭 영역)" for r in regions
+            f"🔍 [{r.get('id', i + 1)}] {r.get('predicted_class', '-')} (크롭 영역)"
+            for i, r in enumerate(regions)
         ]
         selected_target = st.selectbox(
             "분석 대상 선택",
@@ -150,9 +181,11 @@ def render_cnn_analytics(image_bytes: bytes, data: dict, backend_url: str, resul
             active_top3 = regions[sel_idx].get("top3", top3)
 
         if active_top3:
-            df_t3 = pd.DataFrame(active_top3).copy()
-            df_t3["prob"] = pd.to_numeric(df_t3["prob"], errors="coerce").fillna(0.0)
-            df_t3 = df_t3.iloc[::-1]  # 1위가 맨 위에 오도록 역순 정렬
+            normalized_rows = [
+                {"class": _get_label(item), "prob": _get_prob(item)}
+                for item in active_top3
+            ]
+            df_t3 = pd.DataFrame(normalized_rows).iloc[::-1]
 
             if HAS_PLOTLY:
                 bar_colors = [
@@ -190,7 +223,7 @@ def render_cnn_analytics(image_bytes: bytes, data: dict, backend_url: str, resul
         st.markdown("**📐 식별 영역별 신뢰도 및 화면 점유율(%)**")
         st.caption("피사체가 화면에서 차지하는 면적 비율과 ResNet-18 분류 정확도를 비교합니다.")
         if regions and HAS_PLOTLY:
-            reg_labels = [f"[{r['id']}] {r['predicted_class']}" for r in regions]
+            reg_labels = [f"[{r.get('id', i + 1)}] {r.get('predicted_class', '-')}" for i, r in enumerate(regions)]
             reg_confs = [round(float(r.get("confidence", 0.0)), 1) for r in regions]
             reg_areas = []
             for r in regions:
@@ -229,13 +262,16 @@ def render_cnn_analytics(image_bytes: bytes, data: dict, backend_url: str, resul
             )
             st.plotly_chart(fig_reg, use_container_width=True)
         elif top3:
-            st.bar_chart(pd.DataFrame(top3).set_index("class")["prob"])
+            fallback_df = pd.DataFrame(
+                [{"class": _get_label(item), "prob": _get_prob(item)} for item in top3]
+            )
+            st.bar_chart(fallback_df.set_index("class")["prob"])
 
     # 4. Gemini AI 비전 전문가 분류 해설 브리핑
     brief_key = f"cnn_brief_{result_key}"
     if st.button("🤖 Gemini AI 비전 전문가 분류 해설 생성", type="primary", use_container_width=True):
-        runner_up = top3[1]["class"] if len(top3) >= 2 else "없음"
-        runner_prob = top3[1]["prob"] if len(top3) >= 2 else 0
+        runner_up = _get_label(top3[1]) if len(top3) >= 2 else "없음"
+        runner_prob = round(_get_prob(top3[1]), 1) if len(top3) >= 2 else 0.0
         prompt_text = (
             f"딥러닝 CNN(ResNet-18) 이미지 분류 결과를 컴퓨터 비전 전문가 관점에서 3~4줄로 핵심만 해설해 주세요. "
             f"최종 예측 클래스는 '{full_pred}'(신뢰도 {full_conf}%), 2순위 후보는 '{runner_up}'({runner_prob}%)이며 "
