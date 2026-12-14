@@ -8,6 +8,7 @@ def inject_custom_css():
     is_dark = theme_mode == "🌙 다크"
 
     if is_dark:
+        color_scheme = "dark"
         palette = {
             "app_bg": "#0B1120",
             "header_bg": "rgba(11, 17, 32, 0.88)",
@@ -33,96 +34,117 @@ def inject_custom_css():
             "input_border": "#334155",
         }
     else:
+        color_scheme = "light"
         palette = {
-            "app_bg": "#F8FAFC",
-            "header_bg": "rgba(248, 250, 252, 0.9)",
+            "app_bg": "#F1F5F9",
+            "header_bg": "rgba(241, 245, 249, 0.92)",
             "sidebar_bg": "#FFFFFF",
             "sidebar_border": "#E2E8F0",
             "text_primary": "#0F172A",
             "text_secondary": "#475569",
             "text_muted": "#64748B",
             "accent": "#0284C7",
-            "hero_bg": "linear-gradient(135deg, #EFF6FF 0%, #E0F2FE 55%, #DBEAFE 100%)",
+            "hero_bg": "linear-gradient(135deg, #FFFFFF 0%, #E0F2FE 55%, #BAE6FD 100%)",
             "hero_border": "rgba(2, 132, 199, 0.28)",
             "hero_shadow": "0 10px 25px rgba(15, 23, 42, 0.06)",
             "badge_bg": "rgba(2, 132, 199, 0.12)",
             "badge_border": "rgba(2, 132, 199, 0.35)",
             "card_bg": "#FFFFFF",
             "module_bg": "linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)",
-            "card_border": "#E2E8F0",
+            "card_border": "#CBD5E1",
             "card_shadow": "0 4px 14px rgba(15, 23, 42, 0.05)",
-            "tag_bg": "#F1F5F9",
-            "tag_text": "#334155",
-            "tag_border": "#E2E8F0",
+            "tag_bg": "#E2E8F0",
+            "tag_text": "#1E293B",
+            "tag_border": "#CBD5E1",
             "input_bg": "#FFFFFF",
             "input_border": "#CBD5E1",
         }
 
-    dark_widget_css = ""
-    if is_dark:
-        dark_widget_css = f"""
-        .stApp, [data-testid="stAppViewContainer"] {{
+    st.markdown(
+        f"""
+        <style>
+        /* 루트 CSS 변수 및 컬러 스킴 강제 전환 */
+        :root, .stApp, [data-testid="stAppViewContainer"] {{
+            --background-color: {palette['app_bg']} !important;
+            --secondary-background-color: {palette['sidebar_bg']} !important;
+            --text-color: {palette['text_primary']} !important;
+            --primary-color: {palette['accent']} !important;
+            color-scheme: {color_scheme} !important;
+        }}
+
+        /* 최상위 및 메인 스크롤 배경 전체 적용 */
+        html, body, .stApp,
+        [data-testid="stAppViewContainer"],
+        [data-testid="stMain"],
+        section[data-testid="stMain"],
+        [data-testid="stMainBlockContainer"] {{
             background-color: {palette['app_bg']} !important;
             color: {palette['text_primary']} !important;
         }}
-        [data-testid="stHeader"] {{
+
+        /* 상단 헤더 및 사이드바 배경 */
+        [data-testid="stHeader"], header[data-testid="stHeader"] {{
             background-color: {palette['header_bg']} !important;
         }}
-        [data-testid="stSidebar"], [data-testid="stSidebar"] > div:first-child {{
+        [data-testid="stSidebar"],
+        [data-testid="stSidebar"] > div:first-child,
+        [data-testid="stSidebarContent"] {{
             background-color: {palette['sidebar_bg']} !important;
             border-right: 1px solid {palette['sidebar_border']} !important;
         }}
-        .stMarkdown, .stText, h1, h2, h3, h4, h5, h6, p, label,
-        [data-testid="stSidebar"] span, [data-testid="stSidebar"] label, [data-testid="stSidebar"] p,
-        [data-testid="stMetricLabel"], [data-testid="stMetricValue"] {{
+
+        /* 텍스트 및 위젯 라벨 색상 */
+        .stMarkdown, .stMarkdown p, .stMarkdown li,
+        .stText, h1, h2, h3, h4, h5, h6, p, label,
+        [data-testid="stSidebar"] span,
+        [data-testid="stSidebar"] label,
+        [data-testid="stSidebar"] p,
+        [data-testid="stMetricLabel"],
+        [data-testid="stMetricLabel"] p,
+        [data-testid="stMetricValue"],
+        [data-testid="stWidgetLabel"],
+        [data-testid="stWidgetLabel"] p,
+        button[data-baseweb="tab"] p {{
             color: {palette['text_primary']} !important;
         }}
         .stCaption, [data-testid="stCaptionContainer"] p {{
             color: {palette['text_secondary']} !important;
         }}
-        input, textarea, [data-baseweb="select"] > div, [data-baseweb="base-input"] {{
+
+        /* 입력창, 셀렉트박스, 파일 업로더, 익스팬더, 보조 버튼 */
+        input, textarea,
+        [data-baseweb="select"] > div,
+        [data-baseweb="base-input"],
+        [data-baseweb="input"] {{
             background-color: {palette['input_bg']} !important;
             color: {palette['text_primary']} !important;
             border-color: {palette['input_border']} !important;
         }}
         [data-testid="stFileUploaderDropzone"] {{
             background-color: {palette['input_bg']} !important;
-            border-color: {palette['input_border']} !important;
+            border: 1px dashed {palette['input_border']} !important;
             color: {palette['text_primary']} !important;
+        }}
+        [data-testid="stFileUploaderDropzone"] span,
+        [data-testid="stFileUploaderDropzone"] small {{
+            color: {palette['text_secondary']} !important;
         }}
         [data-testid="stExpander"] {{
             background-color: {palette['card_bg']} !important;
-            border-color: {palette['input_border']} !important;
+            border: 1px solid {palette['input_border']} !important;
+            border-radius: 10px !important;
         }}
-        .stButton > button[kind="secondary"] {{
-            background-color: {palette['input_bg']} !important;
+        .stButton > button[kind="secondary"],
+        button[data-testid="stBaseButton-secondary"] {{
+            background-color: {palette['card_bg']} !important;
             color: {palette['text_primary']} !important;
             border: 1px solid {palette['input_border']} !important;
         }}
-        .stButton > button[kind="secondary"]:hover {{
+        .stButton > button[kind="secondary"]:hover,
+        button[data-testid="stBaseButton-secondary"]:hover {{
             border-color: {palette['accent']} !important;
             color: {palette['accent']} !important;
         }}
-        """
-    else:
-        dark_widget_css = f"""
-        .stApp, [data-testid="stAppViewContainer"] {{
-            background-color: {palette['app_bg']} !important;
-            color: {palette['text_primary']} !important;
-        }}
-        [data-testid="stHeader"] {{
-            background-color: {palette['header_bg']} !important;
-        }}
-        [data-testid="stSidebar"], [data-testid="stSidebar"] > div:first-child {{
-            background-color: {palette['sidebar_bg']} !important;
-            border-right: 1px solid {palette['sidebar_border']} !important;
-        }}
-        """
-
-    st.markdown(
-        f"""
-        <style>
-        {dark_widget_css}
 
         /* 전체 상단 여백 및 폰트 정돈 */
         .block-container {{
@@ -135,11 +157,11 @@ def inject_custom_css():
         .sidebar-brand-title {{
             font-size: 1.25rem;
             font-weight: 800;
-            color: {palette['text_primary']};
+            color: {palette['text_primary']} !important;
         }}
         .sidebar-brand-sub {{
             font-size: 0.8rem;
-            color: {palette['text_secondary']};
+            color: {palette['text_secondary']} !important;
         }}
 
         /* 히어로 배너 */
@@ -154,7 +176,7 @@ def inject_custom_css():
         .hero-badge {{
             display: inline-block;
             background: {palette['badge_bg']};
-            color: {palette['accent']};
+            color: {palette['accent']} !important;
             border: 1px solid {palette['badge_border']};
             padding: 0.25rem 0.75rem;
             border-radius: 999px;
@@ -166,13 +188,13 @@ def inject_custom_css():
         .hero-title {{
             font-size: 2rem;
             font-weight: 800;
-            color: {palette['text_primary']};
+            color: {palette['text_primary']} !important;
             margin: 0 0 0.5rem 0;
             line-height: 1.25;
         }}
         .hero-subtitle {{
             font-size: 1rem;
-            color: {palette['text_secondary']};
+            color: {palette['text_secondary']} !important;
             margin: 0;
             line-height: 1.6;
         }}
@@ -193,7 +215,7 @@ def inject_custom_css():
         }}
         .kpi-label {{
             font-size: 0.82rem;
-            color: {palette['text_secondary']};
+            color: {palette['text_secondary']} !important;
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.04em;
@@ -202,15 +224,15 @@ def inject_custom_css():
         .kpi-value {{
             font-size: 1.45rem;
             font-weight: 700;
-            color: {palette['text_primary']};
+            color: {palette['text_primary']} !important;
             margin-bottom: 0.25rem;
         }}
         .kpi-accent {{
-            color: {palette['accent']};
+            color: {palette['accent']} !important;
         }}
         .kpi-sub {{
             font-size: 0.8rem;
-            color: {palette['text_muted']};
+            color: {palette['text_muted']} !important;
         }}
 
         /* 실시간 상태 점 */
@@ -257,7 +279,7 @@ def inject_custom_css():
         .module-num {{
             font-size: 0.78rem;
             font-weight: 700;
-            color: {palette['accent']};
+            color: {palette['accent']} !important;
             background: {palette['badge_bg']};
             padding: 0.2rem 0.6rem;
             border-radius: 6px;
@@ -265,19 +287,19 @@ def inject_custom_css():
         .module-title {{
             font-size: 1.1rem;
             font-weight: 700;
-            color: {palette['text_primary']};
+            color: {palette['text_primary']} !important;
             margin: 0.3rem 0 0.5rem 0;
         }}
         .module-desc {{
             font-size: 0.88rem;
-            color: {palette['text_secondary']};
+            color: {palette['text_secondary']} !important;
             line-height: 1.55;
             margin-bottom: 0.8rem;
         }}
         .tech-tag {{
             display: inline-block;
             font-size: 0.75rem;
-            color: {palette['tag_text']};
+            color: {palette['tag_text']} !important;
             background: {palette['tag_bg']};
             border: 1px solid {palette['tag_border']};
             padding: 0.18rem 0.55rem;
