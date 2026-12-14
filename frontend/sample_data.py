@@ -31,9 +31,9 @@ IMAGE_SOURCES = {
         "url": "https://raw.githubusercontent.com/pytorch/hub/master/images/dog.jpg",
     },
     "cat": {
-        "label": "🐈 샘플 2: 고양이 (반려동물 정밀 분류)",
+        "label": "🐈 샘플 2: 고양이 (PyTorch 공식 예제)",
         "filename": "sample_cat.jpg",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Cat03.jpg/640px-Cat03.jpg",
+        "url": "https://raw.githubusercontent.com/pytorch/serve/master/docs/images/kitten_small.jpg",
     },
     "street": {
         "label": "🚌 샘플 1: 도심 거리 & 버스 (다중 객체)",
@@ -46,7 +46,6 @@ IMAGE_SOURCES = {
         "url": "https://raw.githubusercontent.com/ultralytics/yolov5/master/data/images/zidane.jpg",
     },
 }
-
 RAG_SAMPLES = [
     {
         "label": "📘 샘플 문서 1: AI Nexus 플랫폼 기술 백서",
@@ -98,22 +97,26 @@ AI Nexus는 FastAPI 기반의 비동기 백엔드 마이크로서비스와 Strea
 
 
 @st.cache_data(show_spinner=False)
-def get_sample_image(key: str) -> tuple[str, bytes, str]:
-    """샘플 이미지를 다운로드하여 (파일명, 바이트, MIME타입) 형태로 캐싱합니다."""
-    info = IMAGE_SOURCES[key]
-    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AI-Nexus-Demo/1.0"}
+@st.cache_data(show_spinner=False)
+def _download_image_bytes(url: str, fallback_key: str) -> bytes:
+    headers = {"User-Agent": "Mozilla/5.0"}
     try:
-        res = requests.get(info["url"], headers=headers, timeout=10)
+        res = requests.get(url, headers=headers, timeout=10)
         if res.status_code == 200 and len(res.content) > 1000:
-            return info["filename"], res.content, "image/jpeg"
+            return res.content
     except Exception:
         pass
 
-    # 네트워크 오류 시에도 멈추지 않도록 기본 샘플 이미지 생성
     img = Image.new("RGB", (640, 420), color=(30, 41, 59))
     draw = ImageDraw.Draw(img)
     draw.rectangle([160, 100, 480, 320], outline=(56, 189, 248), width=5)
-    draw.text((220, 200), f"Sample: {key.upper()}", fill=(248, 250, 252))
+    draw.text((220, 200), f"Sample: {fallback_key.upper()}", fill=(248, 250, 252))
     buf = io.BytesIO()
     img.save(buf, format="JPEG")
-    return info["filename"], buf.getvalue(), "image/jpeg"
+    return buf.getvalue()
+
+
+def get_sample_image(key: str) -> tuple[str, bytes, str]:
+    info = IMAGE_SOURCES[key]
+    img_bytes = _download_image_bytes(info["url"], key)
+    return info["filename"], img_bytes, "image/jpeg"
