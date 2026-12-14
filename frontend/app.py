@@ -11,6 +11,8 @@ from ui_theme import inject_custom_css, render_sidebar_status, render_home_dashb
 from sample_data import WEBHOOK_SAMPLES, IMAGE_SOURCES, RAG_SAMPLES, get_sample_image
 import ast
 
+from titanic_simulator import render_titanic_simulator
+
 load_dotenv()
 
 def extract_clean_text(raw_content) -> str:
@@ -296,7 +298,9 @@ elif menu.startswith("2."):
     if st.button("⚡ 원클릭 통합 실행 (데이터셋 2종 EDA + 6개 ML 모델 동시 분석)", type="primary"):
         st.session_state["run_all_ml"] = True
 
-    tab1, tab2 = st.tabs(["📈 데이터셋 2종 EDA", "🤖 Titanic 6개 모델 벤치마크"])
+    tab1, tab2, tab3 = st.tabs(
+        ["📈 데이터셋 2종 EDA", "🤖 Titanic 6개 모델 벤치마크", "🔮 실시간 생존 예측 시뮬레이터"]
+    )
 
     with tab1:
         if st.button("PyData 데이터셋 2종 분석 실행", key="btn_eda") or st.session_state.get("run_all_ml"):
@@ -366,6 +370,8 @@ elif menu.startswith("2."):
                 st.bar_chart(df.set_index("model"))
             else:
                 st.error(f"오류 발생: {res.text}")
+    with tab3:
+        render_titanic_simulator(BACKEND_URL)
 
 elif menu.startswith("3."):
     st.header("🐕🐈 3. 자동 객체 식별 & ResNet-18 정밀 분류")
