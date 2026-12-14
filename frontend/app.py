@@ -291,16 +291,70 @@ elif menu.startswith("1."):
         else:
             st.error(f"오류 발생: {res.text}")
 
-elif menu.startswith("2."):
-    st.header("📊 2. PyData EDA(2종) & Titanic 6개 모델 성능 비교")
-    st.caption("내장된 공식 데이터셋(Titanic & USA Baby Names)을 원클릭으로 즉시 분석하고 6개 ML 모델을 벤치마킹합니다.")
+elif menu.startswith("4."):
+    st.header("🎯 4. YOLOv8n 다중 객체 탐지 (Interactive HUD)")
+    st.caption("샘플 버튼을 누르거나 여러 사물·차량·사람이 포함된 사진을 업로드하면 YOLOv8n으로 자동 탐지합니다.")
 
-    if st.button("⚡ 원클릭 통합 실행 (데이터셋 2종 EDA + 6개 ML 모델 동시 분석)", type="primary"):
-        st.session_state["run_all_ml"] = True
+    conf_threshold = st.slider("탐지 신뢰도 임계값 (Confidence)", 0.10, 0.90, 0.25, 0.05)
 
-    tab1, tab2, tab3 = st.tabs(
-        ["📈 데이터셋 2종 EDA", "🤖 Titanic 6개 모델 벤치마크", "🔮 실시간 생존 예측 시뮬레이터"]
-    )
+    st.markdown("##### ⚡ 원클릭 샘플 다중 객체 테스트")
+    y_s1, y_s2 = st.columns(2)
+    yolo_target = None
+    with y_s1:
+        if st.button(IMAGE_SOURCES["street"]["label"], key="yolo_sample_street", use_container_width=True):
+            yolo_target = get_sample_image("street")
+    with y_s2:
+        if st.button(IMAGE_SOURCES["sports"]["label"], key="yolo_sample_sports", use_container_width=True):
+            yolo_target = get_sample_image("sports")
+
+    uploaded_yolo = st.file_uploader("또는 내 컴퓨터에서 다중 객체 이미지를 업로드하세요 (JPG, PNG)", type=["jpg", "jpeg", "png"], key="yolo_up")
+    if uploaded_yolo and st.button("업로드한 이미지 YOLO 탐지 실행", type="primary"):
+        yolo_target = (uploaded_yolo.name, uploaded_yolo.getvalue(), uploaded_yolo.type)
+
+    if yolo_target:
+        fname, fbytes, fmime = yolo_target
+        t0 = time.perf_counter()
+        with st.spinner(f"YOLOv8n 모델이 '{fname}' 속 객체를 탐지 중입니다..."):
+            res = requests.post(
+                f"{BACKEND_URL}/api/vision/yolo",
+                files={"file": (fname, fbytes, fmime)},
+                data={"conf": conf_threshold},
+            )
+        elapsed = round(time.perf_counter() - t0, 2)
+        if res.status_code == 200:
+            st.session_state["yolo_state"] = {
+                "fname": fname,
+                "fbytes": fbytes,
+                "fmime": fmime,
+                "data": res.json(),
+                "elapsed": elapsed,
+                "conf": conf_threshold,
+            }
+        else:
+            st.error(f"오류 발생: {res.text}")
+
+    if "yolo_state" in st.session_state:
+        ys = st.session_state["yolo_state"]
+        data = ys["data"]
+        col_left, col_right = st.columns([1.6, 1])
+        with col_left:
+            render_hover_object_hud(
+                ys["fbytes"], ys["fmime"], data["width"], data["height"], data["detections"], mode="yolo"
+            )
+        with col_right:
+            st.success(f"탐지된 객체 수: **총 {data['count']}개** · ⏱️ {ys['elapsed']}초")
+            if data["detections"]:
+                df_det = pd.DataFrame(data["detections"])[["id", "label", "confidence", "bbox"]]
+                df_det.columns = ["ID", "객체 클래스", "신뢰도(%)", "좌표(x1,y1,x2,y2)"]
+                st.dataframe(df_det, use_container_width=True)
+            else:
+                st.warning("설정된 신뢰도 이상으로 탐지된 객체가 없습니다. 임계값을 낮춰보세요.")
+
+        render_yolo_analytics(
+            data,
+            BACKEND_URL,
+            result_key=f"{ys['fname']}_{ys['conf']}_{ys['elapsed']}",
+        )
 
     with tab1:
         if st.button("PyData 데이터셋 2종 분석 실행", key="btn_eda") or st.session_state.get("run_all_ml"):
