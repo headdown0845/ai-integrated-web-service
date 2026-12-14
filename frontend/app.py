@@ -9,8 +9,39 @@ import streamlit.components.v1 as components
 from dotenv import load_dotenv
 from ui_theme import inject_custom_css, render_sidebar_status, render_home_dashboard
 from sample_data import WEBHOOK_SAMPLES, IMAGE_SOURCES, RAG_SAMPLES, get_sample_image
+import ast
 
 load_dotenv()
+
+def extract_clean_text(raw_content) -> str:
+    """Gemini 응답 리스트/딕셔너리 문자열에서 순수 한글 텍스트만 추출합니다."""
+    if isinstance(raw_content, list):
+        texts = [
+            item.get("text", "")
+            for item in raw_content
+            if isinstance(item, dict) and item.get("type") == "text"
+        ]
+        return "\n".join(texts).strip() if texts else str(raw_content)
+
+    if isinstance(raw_content, dict):
+        return str(raw_content.get("text", raw_content)).strip()
+
+    text_str = str(raw_content).strip()
+    if text_str.startswith("[") and "'text'" in text_str:
+        try:
+            parsed = ast.literal_eval(text_str)
+            if isinstance(parsed, list):
+                texts = [
+                    item.get("text", "")
+                    for item in parsed
+                    if isinstance(item, dict) and "text" in item
+                ]
+                if texts:
+                    return "\n".join(texts).strip()
+        except Exception:
+            pass
+
+    return text_str.replace("\\n", "\n").strip()
 
 st.set_page_config(page_title="AI Nexus | 통합 AI·데이터 분석 플랫폼", page_icon="⚡", layout="wide")
 inject_custom_css()
@@ -251,7 +282,8 @@ elif menu.startswith("1."):
             data = res.json()
             st.success(f"자동 답변 생성 완료! (⏱️ 처리 시간: {elapsed}초)")
             st.markdown("### 💬 AI 생성 답변")
-            st.info(data["ai_reply"])
+            clean_reply = extract_clean_text(data["ai_reply"])
+            st.info(clean_reply)
             with st.expander("원본 Webhook JSON 응답 보기"):
                 st.json(data)
         else:
@@ -509,7 +541,8 @@ elif menu.startswith("5."):
         if res.status_code == 200:
             ans_data = res.json()
             st.markdown(f"### 💡 AI 답변 (⏱️ {elapsed}초)")
-            st.write(ans_data["answer"])
+            clean_answer = extract_clean_text(ans_data["answer"])
+            st.write(clean_answer)
 
             if ans_data.get("sources"):
                 with st.expander("🔍 답변 근거로 사용된 문서 청크 보기", expanded=True):
