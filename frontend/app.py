@@ -6,16 +6,25 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 from dotenv import load_dotenv
+from ui_theme import inject_custom_css, render_sidebar_status, render_home_dashboard
 
 load_dotenv()
-BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
 
-st.set_page_config(page_title="AI·데이터 분석 통합 웹서비스", layout="wide")
-st.sidebar.title("🚀 AI 통합 서비스")
+st.set_page_config(page_title="AI Nexus | 통합 AI·데이터 분석 플랫폼", page_icon="⚡", layout="wide")
+inject_custom_css()
+
+try:
+    BACKEND_URL = st.secrets["BACKEND_URL"]
+except Exception:
+    BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
+BACKEND_URL = BACKEND_URL.rstrip("/")
+
+render_sidebar_status(BACKEND_URL)
 
 menu = st.sidebar.radio(
     "실습 모듈 선택",
     [
+        "🏠 통합 대시보드 (Home)",
         "1. Gemini 자동 답변 (Webhook)",
         "2. 데이터 분석 & Titanic ML",
         "3. CNN 자동 객체 식별 & 분류",
@@ -196,7 +205,10 @@ def render_hover_object_hud(image_bytes: bytes, mime_type: str, width: int, heig
     components.html(html_code, height=aspect_height)
 
 
-if menu.startswith("1."):
+if menu == "🏠 통합 대시보드 (Home)":
+    render_home_dashboard(BACKEND_URL)
+
+elif menu.startswith("1."):
     st.header("🤖 1. Gemini 자동 답변 웹훅(Webhook)")
     st.caption("외부 웹훅 요청(POST /api/webhook/reply)을 시뮬레이션하여 Gemini가 자동으로 응대 답변을 생성합니다.")
 
