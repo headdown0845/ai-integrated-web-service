@@ -26,12 +26,12 @@ WEBHOOK_SAMPLES = [
 
 IMAGE_SOURCES = {
     "dog": {
-        "label": "🐕 샘플 1: 강아지 (PyTorch 공식 예제)",
+        "label": "🐕 샘플 1: 강아지 ",
         "filename": "sample_dog.jpg",
         "url": "https://raw.githubusercontent.com/pytorch/hub/master/images/dog.jpg",
     },
     "cat": {
-        "label": "🐈 샘플 2: 고양이 (PyTorch 공식 예제)",
+        "label": "🐈 샘플 2: 고양이 ",
         "filename": "sample_cat.jpg",
         "url": "https://raw.githubusercontent.com/pytorch/serve/master/docs/images/kitten_small.jpg",
     },
